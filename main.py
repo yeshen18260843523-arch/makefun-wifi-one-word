@@ -1,41 +1,63 @@
-"""A speed test, but make it poetry.
+"""Coining a word for the special misery of almost-loading.
 
-One word carries the whole diagnosis; the note just reads the chart.
+Speed tests give numbers. Numbers lie politely. What a person staring
+at a frozen spinner actually needs is vocabulary, so this module mints
+one word and files it with a short field note.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
-VERDICT_WORD = "Dial-upstalgia"
-CHART_NOTES = ["buffering", "like", "it's", "1998", "again"]
+NOTE_WORD_LIMIT = 8
+NOTE_CHAR_LIMIT = 100
+TOTAL_CHAR_LIMIT = 180
+DESTINATION = Path("/output/entry.txt")
 
 
-def measure_the_mood() -> str:
-    note = " ".join(CHART_NOTES)
-    return f"{VERDICT_WORD} — {note}."
+@dataclass(frozen=True)
+class SpeedVerdict:
+    """An invented word plus the evidence gathered while waiting."""
+
+    coined_word: str
+    field_note: str
+
+    def render(self) -> str:
+        return f"{self.coined_word} — {self.field_note}"
+
+    def check(self) -> str:
+        rendered = self.render()
+        if not self.coined_word or not self.field_note:
+            raise ValueError("a verdict needs both a word and its evidence")
+        if "\n" in rendered or rendered != rendered.strip():
+            raise ValueError("the verdict must sit on one tidy line")
+        if " " in self.coined_word:
+            raise ValueError("the contest asks for one word, not a committee")
+        if len(self.field_note.split()) > NOTE_WORD_LIMIT:
+            raise ValueError(f"field note exceeds {NOTE_WORD_LIMIT} words")
+        if len(self.field_note) > NOTE_CHAR_LIMIT:
+            raise ValueError(f"field note exceeds {NOTE_CHAR_LIMIT} characters")
+        if len(rendered) > TOTAL_CHAR_LIMIT:
+            raise ValueError(f"verdict exceeds {TOTAL_CHAR_LIMIT} characters")
+        # Topic check: the coined word itself must evoke the stall.
+        if "lag" not in self.coined_word.lower():
+            raise ValueError("the coined word should name the lag it describes")
+        if not self.coined_word.isalpha():
+            raise ValueError("a coined word is letters only, no digits or symbols")
+        return rendered
 
 
-def sanity_ping(entry: str) -> None:
-    if len(entry) > 180:
-        raise ValueError("entry exceeds 180 characters")
-    if "\n" in entry:
-        raise ValueError("entry must be a single line")
-    head, _, tail = entry.partition(" — ")
-    if len(head.split()) != 1:
-        raise ValueError("verdict must be exactly one word")
-    if len(tail.rstrip(".").split()) > 8:
-        raise ValueError("note must stay within eight words")
-    if len(tail) > 100:
-        raise ValueError("note must stay within 100 characters")
+TODAYS_VERDICT = SpeedVerdict(
+    coined_word="Lagglacier",
+    field_note="moving slower than ice, louder than dial-up",
+)
 
 
-def emit() -> None:
-    entry = measure_the_mood()
-    sanity_ping(entry)
-    out_dir = Path("/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(entry + "\n", encoding="utf-8")
+def main() -> None:
+    entry = TODAYS_VERDICT.check()
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(entry + "\n", encoding="utf-8")
     print(entry)
 
 
 if __name__ == "__main__":
-    emit()
+    main()
